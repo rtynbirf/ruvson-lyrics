@@ -1,9 +1,3 @@
-<div align="center">
-
-<a href="https://github.com/rtynbirf/ruvson-lyrics"><img src="banner.png" width="100%" alt="ruvson-lyrics — штандарт мастерской в каноне ORNAMENTAL MYTHO-REALISM"></a>
-
-</div>
-
 <!--ФОРЖ:МУЗА:НАЧАЛО-->
 <div align="center">
   <img src="https://cdn.jsdelivr.net/gh/rtynbirf/ruvson-lyrics@main/repo-muse.svg" width="100%" alt="Муза ruvson-lyrics: мастерская АРАБЕСКА СТРОК, кузня ПОЛИМАТ, раунд 12 · REVE=РЕВО" />
@@ -19,8 +13,20 @@
 
 | ФАЙЛОВ | ПАПОК | КОММИТОВ | ОБНОВЛЕНО | РЕЛИЗОВ |
 |---:|---:|---:|---|---:|
-| 648 | 35 | 211 | 2026-11-28 | 2 |
+| 653 | 38 | 220 | 2026-11-30 | 2 |
 <!--ФОРЖ:ПАСПОРТ:КОНЕЦ-->
+
+# ruvson-lyrics
+
+<div align="center">
+
+<a href="https://github.com/rtynbirf/ruvson-lyrics"><img src="banner.png" width="100%" alt="ruvson-lyrics — штандарт мастерской в каноне ORNAMENTAL MYTHO-REALISM"></a>
+
+</div>
+
+
+
+
 
 <div align="center">
   <img src="https://cdn.jsdelivr.net/gh/rtynbirf/ruvson-lyrics@main/banner.png" alt="ruvson-lyrics — Тексты: фонд 71 — 68 чистовиков + 3 ASR-транскрипции" width="100%">
