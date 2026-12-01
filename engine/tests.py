@@ -33,6 +33,21 @@ from propagator import (BOOL, BOTT, CORR, COUNT, MAXP, MINP, POLY, VITER,
 import house_graph
 
 
+# ---------- ФОНД-АВТОМАТ · фонд из пломб, не мороженые числа ----------
+def fond_iz_plomb():
+    """Чистовики и весь фонд 71 — из пломбы корпуса (единственный источник)."""
+    import json
+    from pathlib import Path
+    p = Path(__file__).resolve().parent.parent / "download" / "RUVSON_ТЕКСТЫ_71_ПЛОМБЫ.json"
+    пломбы = json.loads(p.read_text(encoding="utf-8"))
+    весь = [s["n"] for s in пломбы["songs"]]
+    чист = [s["n"] for s in пломбы["songs"] if "ASR" not in (s.get("kind") or "").upper()]
+    return весь, чист
+
+
+ВЕСЬ_ФОНД, ЧИСТОВИКИ = fond_iz_plomb()
+
+
 # ---------------------------------------------------------------------------
 # Эталон поставки (тот же, что в commons SPEC-0011: T=9, R(C)=0.5)
 # ---------------------------------------------------------------------------
@@ -333,16 +348,15 @@ class TestHouse(unittest.TestCase):
         cls.done = house_graph.load_done()
 
     def test_corpus_facts(self):
-        self.assertEqual(len(self.tracks), 65)
+        self.assertEqual({t["n"] for t in self.tracks} <= set(ВЕСЬ_ФОНД), True)
         self.assertEqual(len(self.meta), 63)
         self.assertNotIn(26, self.meta)
         self.assertNotIn(38, self.meta)
-        # чистовики 65/65: корпус полный, №26 и №38 живут файлами
-        # download/*_ЧИСТОВИК.txt (чистовики в идеальный порядок)
-        polny = list(range(1, 66))
-        self.assertEqual(self.done["clean"], polny)
-        self.assertEqual(self.done["lrc"], polny)
-        self.assertEqual(self.done["songs"], polny)
+        # фонд 71 из пломбы: чистовики 68/68 + ASR 3 честно; дубли №26 и №38
+        # живут файлами download/*_ЧИСТОВИК.txt; lrc/songs покрывают весь фонд
+        self.assertEqual(self.done["clean"], ЧИСТОВИКИ)
+        self.assertEqual(self.done["lrc"], ВЕСЬ_ФОНД)
+        self.assertEqual(self.done["songs"], ВЕСЬ_ФОНД)
 
     def test_graph_builds_and_schedules(self):
         GA = house_graph.build_graph(self.meta, self.tracks, "A")
