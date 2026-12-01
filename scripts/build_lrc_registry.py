@@ -46,6 +46,7 @@ HEAD_RE = re.compile(r"^№(\d+)\s+—\s+(.+?)\s+—\s+(\d{1,2}:\d{2})\s*$")
 HEAD_RE_NODUR = re.compile(r"^№(\d+)\s+—\s+(.+?)\s*$")
 URL_RE = re.compile(r"^(https?://\S+)\s*$")
 LABEL_RE = re.compile(r"^([^\s:][^:]{0,28}):$")
+SOURCE_RE = re.compile(r"^Источник:\s*(.+?)\s*$")
 
 
 def sha256_file(p: Path) -> str:
@@ -78,11 +79,19 @@ def parse_source(p: Path) -> dict:
         m3 = re.search(r"(?:youtu\.be/|v=)([\w-]{6,})", url)
         youtube = m3.group(1) if m3 else url
         rest = rest[1:]
+    # мета «Источник: …» — подпись происхождения текста, НЕ тело песни
+    source_tag = None
+    if rest and (ms := SOURCE_RE.match(rest[0].strip())):
+        source_tag = ms.group(1)
+        rest = rest[1:]
     sections: list[dict] = []
     cur: dict | None = None
     for ln in rest:
         s = ln.strip()
         if not s:
+            continue
+        if SOURCE_RE.match(s):
+            # метыстрока внутри тела (страховая защита) — в текст не попадает
             continue
         lm = LABEL_RE.match(s)
         if lm:
@@ -94,7 +103,7 @@ def parse_source(p: Path) -> dict:
             sections.append(cur)
         cur["lines"].append(s)
     return {"num": num, "title": title, "length": length,
-            "youtube": youtube, "sections": sections}
+            "youtube": youtube, "source_tag": source_tag, "sections": sections}
 
 
 def render_lrc(rec: dict, src_rel: str) -> bytes:
@@ -128,9 +137,12 @@ def build(src_dir: Path, karaoke_dir: Path | None, out_dir: Path,
         rec = parse_source(p)
         seen_nums.append(rec["num"])
         src_rel = p.relative_to(repo_root_for_paths).as_posix()
+        # [source:] — человекочитаемая подпись: для треков с метой
+        # «Источник: …» она сама, для остальных — путь ЧИСТОВИК-файла
+        src_label = rec.get("source_tag") or src_rel
         lrc_name = f"{rec['num']:02d}_{slugify(rec['title'])}.lrc"
         lrc_rel = f"data/lyrics/{lrc_name}"
-        lrc_bytes = render_lrc(rec, src_rel)
+        lrc_bytes = render_lrc(rec, src_label)
         (out_dir / lrc_name).write_bytes(lrc_bytes)
         kar_rec = None
         if karaoke_dir and karaoke_dir.is_dir():
