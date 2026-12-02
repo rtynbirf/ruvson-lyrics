@@ -1,0 +1,4 @@
+# CODEOWNERS тела «ruvson-lyrics» — владельцы обязательны к ревью
+# Замер М-26: 0 живых тел без CODEOWNERS.
+*       @rtynbirf
+/.github/  @rtynbirf
