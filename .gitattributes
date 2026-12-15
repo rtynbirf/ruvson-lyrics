@@ -1,3 +1,4 @@
 # сырые срезы монолитов QUANTUM: никаких пере-обзоров переводов строк
 download/konveyer/v4_parts/** -text
 download/konveyer/v5_parts/** -text
+/INV_LEDGER.jsonl merge=union
