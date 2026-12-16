@@ -24,6 +24,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 REG_PATH = REPO / "data" / "lyrics" / "registry.json"
+ANNEX_PATH = REPO / "data" / "lyrics" / "asr_annex.json"
 SITE = REPO / "site"
 
 
@@ -91,6 +92,62 @@ def page_track(t: dict) -> bytes:
     return ("\n".join(parts) + "\n").encode("utf-8")
 
 
+def page_track_asr(t: dict) -> bytes:
+    """Честная страница ASR-трека (№69–71): без таймингов, без выдумок.
+    Текст — из download/*_ТРАНСКРИПЦИЯ.txt (пломба sha256_txt в asr_annex.json)."""
+    e = html.escape
+    parts = []
+    parts.append("<!doctype html>")
+    parts.append('<html lang="ru"><head><meta charset="utf-8">')
+    parts.append(f"<title>{e(t['title'])} — RUVSON · текст</title>")
+    parts.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    parts.append('<link rel="stylesheet" href="style.css">')
+    parts.append("</head><body>")
+    parts.append('<p><a href="index.html">← все тексты</a></p>')
+    parts.append(f"<h1>{e(t['title'])}</h1>")
+    meta = [f"№ {t['num']}", "текст: " + e(str(t.get("source_txt"))),
+            e(str(t.get("kind", "ASR-транскрипция (НЕ ЧИСТОВИК)")))]
+    parts.append('<p class="meta">' + " · ".join(meta) + "</p>")
+    parts.append('<p class="sync">sync: unsynced (тайминги не выдумываются; '
+                 'ASR-транскрипция — это не чистовик, подлежит звуковой сверке)</p>')
+    if t.get("youtube"):
+        # закон владельца 2026-11-16 (QR-волна 4eb49bf): внешних ссылок нет —
+        # оригинал канала открывается только через локальный QR site/qr/<id>.png
+        parts.append(f'<p class="qr-row">'
+                     f'<img src="qr/{e(t["youtube"])}.png" width="140" height="140" '
+                     f'alt="QR: оригинал на канале"><br>'
+                     f'<small>оригинал на канале · {e(t["youtube"])} — '
+                     f'внешняя ссылка только в QR (закон владельца 2026-11-16)</small></p>')
+    txt = (REPO / t["source_txt"]).read_text(encoding="utf-8")
+    lines = [s.strip() for s in txt.splitlines() if s.strip()
+             and not s.strip().startswith(("==", "--", "#"))]
+    parts.append("<section>")
+    parts.append("<p>" + "<br>\n".join(e(x) for x in lines) + "</p>")
+    parts.append("</section>")
+    parts.append('<footer>Собрано из данных (asr-annex/1) — не рукопашный HTML. '
+                 "Честная пометка: ASR-транскрипция ≠ чистовик. "
+                 "Сборка детерминирована: двойная сборка байт-идентична (П51).</footer>")
+    parts.append("</body></html>")
+    return ("\n".join(parts) + "\n").encode("utf-8")
+
+
+def verify_annex(annex: dict) -> None:
+    if annex.get("schema") != "asr-annex/1":
+        print("EXPOSITION=FAIL :: asr_annex.json: схема не asr-annex/1")
+        raise SystemExit(1)
+    bad = []
+    for t in annex.get("треки", []):
+        sp = REPO / t["source_txt"]
+        if not sp.is_file() or sha256_bytes(sp.read_bytes()) != t["sha256_txt"]:
+            bad.append(f"{t['source_txt']}: пломба источника ASR не сходится")
+        yp = REPO / "karaoke" / "qr" / f"{t['youtube']}.png"
+        if not yp.is_file():
+            bad.append(f"karaoke/qr/{t['youtube']}.png: QR отсутствует")
+    if bad:
+        print("EXPOSITION=FAIL :: tamper-контроль asr-annex: " + "; ".join(bad[:6]))
+        raise SystemExit(1)
+
+
 def page_index(reg: dict) -> bytes:
     e = html.escape
     parts = []
@@ -118,10 +175,31 @@ def page_index(reg: dict) -> bytes:
             f'<td>{e(t.get("sync", "unsynced"))}</td>'
             f"<td>{kar}</td></tr>")
     parts.append("</tbody></table>")
-    parts.append('<footer>Каждая страница собирается скриптом из lrc-данных; '
-                 "правка текста = правка данных, не HTML (П51).</footer>")
+    annex = annex_zagruzit()
+    if annex.get("треки"):
+        parts.append('<h2>ASR-транскрипции (НЕ чистовики — честно)</h2>')
+        parts.append("<p>Треки без lrc и без таймингов (тайминги не выдумываются): "
+                     "страницы строятся из download/*_ТРАНСКРИПЦИЯ.txt с sha256-пломбами "
+                     "(asr-annex/1); каждая подлежит звуковой сверке.</p>")
+        parts.append('<table><thead><tr><th>№</th><th>Название</th>'
+                     '<th>Статус</th><th>Карaoke</th></tr></thead><tbody>')
+        for t in annex["треки"]:
+            parts.append(
+                f'<tr><td>{t["num"]}</td>'
+                f'<td><a href="track-{t["num"]:02d}.html">{e(t["title"])}</a></td>'
+                f'<td>ASR · подлежит звуковой сверке</td>'
+                f"<td>✓ QR</td></tr>")
+        parts.append("</tbody></table>")
+    parts.append('<footer>Каждая страница собирается скриптом из lrc-данных '
+                 "и asr-annex; правка текста = правка данных, не HTML (П51).</footer>")
     parts.append("</body></html>")
     return ("\n".join(parts) + "\n").encode("utf-8")
+
+
+def annex_zagruzit() -> dict:
+    if not ANNEX_PATH.is_file():
+        return {"schema": "asr-annex/1", "треки": []}
+    return json.loads(ANNEX_PATH.read_text(encoding="utf-8"))
 
 
 STYLE = """/* П51: стили экспозиции — данные разметят себя сами */
@@ -166,6 +244,12 @@ def build_into(reg: dict, out: Path) -> None:
         name = f"track-{t['num']:02d}.html"
         (out / name).write_bytes(b)
         hashes.append((name, sha256_bytes(b)))
+    annex = annex_zagruzit()
+    for t in annex.get("треки", []):
+        b = page_track_asr(t)
+        name = f"track-{t['num']:02d}.html"
+        (out / name).write_bytes(b)
+        hashes.append((name, sha256_bytes(b)))
     hashes.append(("index.html", sha256_bytes((out / "index.html").read_bytes())))
     # QR-пломбы (закон QR-волны 4eb49bf: внешние ссылки убраны — оригинал
     # канала только в QR; songs.js/app.js ссылаются на локальные qr/<id>.png).
@@ -189,6 +273,8 @@ def main() -> int:
         return 1
     reg = json.loads(REG_PATH.read_text(encoding="utf-8"))
     verify_seals(reg)
+    annex = annex_zagruzit()
+    verify_annex(annex)
 
     if "--check" in sys.argv:
         if not SITE.is_dir():
@@ -212,15 +298,18 @@ def main() -> int:
                 print(f"BUILD_CHECK=FAIL :: в site/ лишние файлы: {extra[:5]}")
                 return 1
         n = reg["counts"]["tracks"]
+        n_annex = len(annex.get("треки", []))
         print(f"BUILD_CHECK=PASS :: двойная сборка байт-идентична; "
-              f"{n}/{n} lrc нашли свои страницы (index + {n} страниц)")
+              f"{n}/{n} lrc + {n_annex} asr-annex нашли свои страницы "
+              f"(index + {n + n_annex} страниц)")
         return 0
 
     build_into(reg, SITE)
     n = reg["counts"]["tracks"]
+    n_annex = len(annex.get("треки", []))
     sums = sha256_bytes((SITE / "SHA256SUMS.txt").read_bytes())
     idx = sha256_bytes((SITE / "index.html").read_bytes())
-    print(f"EXPOSITION=PASS :: index + {n} страниц; "
+    print(f"EXPOSITION=PASS :: index + {n} lrc-страниц + {n_annex} asr-страниц; "
           f"sha256(SHA256SUMS.txt)={sums[:16]}… sha256(index)={idx[:16]}…")
     return 0
 
