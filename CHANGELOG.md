@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 ### Added
+- исполняемый тест-набор фонда (issue #32): `tests/fond-plomby.test.mjs` — пломбы 71 (sha256 пересчётом из байтов, counts, корпус), `tests/fond-struktura.test.mjs` — структура 71×6 (состояния, счётчики, каскад, экспозиция, реестр звука), `tests/asr-invarianty.test.mjs` — честность 3 ASR-транскрипций (разметка не теряется от шапки файла до блока корпуса); прогон в CI отдельной job «TEST» (node --test, Node 22), туда же подключены ранее не гонявшиеся пробы ядер прототипа `prototip/tests/` (16 проб)
 ### Changed
 ### Fixed
 
