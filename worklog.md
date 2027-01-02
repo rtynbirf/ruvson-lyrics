@@ -373,3 +373,17 @@ Work Log:
 
 Stage Summary:
 - Весь корпус 1–65 живёт чистовиками на всех слоях: download (65 txt) → data/lyrics (65 lrc + registry) → site (65 страниц) → karaoke (65 песен + метки). Доки (README, download/README, llms.txt) приведены к факту «65 чистовиков».
+
+
+---
+Task ID: 6
+Agent: Полимат-Универсум
+Task: Fail-closed RUVSON evidence manifest and batch runner (PR #33)
+
+Work Log:
+- Added ruvson_manifest_generator.py: SHA-256 seals for audio/text/LRC, strict LRC timestamp ordering/range checks, metadata and unsynced text support.
+- Text coverage now distinguishes EXACT_SEQUENCE / SUBSET_ONLY / MISMATCH_OR_INCOMPLETE; a subset is not reported as complete.
+- Acoustic alignment remains UNVERIFIED; measured_max_deviation_ms=null; the 50 ms tolerance is not claimed as measured. No FULL_PASS is fabricated.
+- Added ruvson_batch_runner.py as the single batch path and seven regression tests, including malformed/non-monotonic timestamps, forged lyric rows and batch fail-closed behavior.
+- Exact-HEAD CI for a6ea8192a5d62872accad1d667f0d94dcc34ba75: CI run 53262806126 SUCCESS; protocol-verify 53262806388 SUCCESS; zizmor 53262806141 SUCCESS; CodeQL 53262806158 SUCCESS; ledger guard 53262806415 SUCCESS.
+- PR #33 remains open; merge and production audio alignment are not claimed.
