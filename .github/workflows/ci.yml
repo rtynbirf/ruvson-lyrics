@@ -44,6 +44,10 @@ jobs:
       - name: Python-пайплайн компилируется
         run: |
           python3 -m py_compile scripts/*.py
+      - name: RUVSON evidence manifest regression tests
+        run: |
+          python3 -m py_compile ruvson_manifest_generator.py ruvson_batch_runner.py
+          python3 -m unittest discover -s tests -p 'test_ruvson_*.py' -v
       - name: Пропагатор дома — компиляция и пробы (факт замером)
         run: |
           python3 -m py_compile engine/*.py
